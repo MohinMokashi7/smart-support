@@ -4,7 +4,7 @@ Last updated: 2026-12-20
 
 ## Current phase
 
-Phase 1.6 — REST controllers implemented.
+Phase 1.7 — Global exception handling implemented.
 
 ## Completed work
 
@@ -86,6 +86,23 @@ Four constructor-injected controllers validate request bodies and delegate to se
 - Ticket listing supports one optional filter among `creatorId`, `assignedAgentId`, `status` and `priority`. Combining filters returns HTTP 400.
 - Ticket creation, status changes and message creation require `X-User-Id`. This temporary client-supplied header is untrusted. Replace it with the authenticated principal during Spring Security implementation.
 - Maven Wrapper clean compile passed for 34 sources on Java 21. Git whitespace checks passed. HTTP behavior remains untested.
+- Git checkpoint: local `main` and the remote-tracking ref `origin/main` both pointed to `0a0a6d6` (`controllers`) at the start of Phase 1.7.
+
+### Phase 1.7 — Global exception handling
+
+GlobalExceptionHandler centralizes REST errors using Spring MVC advice. ErrorResponse includes a UTC timestamp, HTTP status, reason, safe message and request URI. Body validation includes the first safe message per invalid field. Empty fieldErrors are omitted.
+
+| HTTP status | Exceptions |
+| --- | --- |
+| 400 | BusinessRuleException, MethodArgumentNotValidException, ConstraintViolationException, HandlerMethodValidationException |
+| 400 | MissingRequestHeaderException, MissingServletRequestParameterException, MethodArgumentTypeMismatchException, HttpMessageNotReadableException |
+| 404 | ResourceNotFoundException |
+| 409 | InvalidTicketStatusTransitionException, DataIntegrityViolationException |
+| 500 | Unexpected exceptions |
+
+- Spring MVC supplies framework statuses and headers, including HTTP 400 for conflicting ticket filters via ResponseStatusException.
+- Server error logs include status, exception type and source location without exception messages, request bodies or rejected values.
+- Maven Wrapper clean compile passed for 36 Java sources on Java 21. Git whitespace checks found no errors. Runtime HTTP responses remain unverified.
 
 ## Technical decisions
 
@@ -111,7 +128,7 @@ Four constructor-injected controllers validate request bodies and delegate to se
 - [x] Phase 1.4 — DTOs and validation
 - [x] Phase 1.5 — Services and business logic
 - [x] Phase 1.6 — REST controllers
-- [ ] Phase 1.7 — Global exception handling
+- [x] Phase 1.7 — Global exception handling
 - [ ] Phase 1.8 — CRUD API testing
 - [ ] Phase 2 — Spring Security and JWT
 - [ ] Phase 3 — Spring AI with Gemini
@@ -123,7 +140,7 @@ Four constructor-injected controllers validate request bodies and delegate to se
 
 ## Known limitations
 
-- Global exception handling and CRUD API verification are pending.
+- CRUD API verification, including error statuses and JSON payloads, is pending.
 - Authentication and authorization are not implemented.
 - No automated tests have been written.
 - Hibernate schema update is used for local development.
@@ -131,6 +148,6 @@ Four constructor-injected controllers validate request bodies and delegate to se
 
 ## Next task
 
-Phase 1.7 — Global exception handling.
+Phase 1.8 — CRUD API testing.
 
 Await explicit implementation instructions before proceeding.
