@@ -4,9 +4,7 @@ Last updated: 2026-12-20
 
 ## Current phase
 
-Phase 1.3 — Persistence layer implemented.
-
-Compilation passed and all four database tables are visible in MySQL Workbench. Detailed database constraint and repository operation verification remains pending.
+Phase 1.4 — DTOs and validation implemented.
 
 ## Completed work
 
@@ -51,6 +49,14 @@ Verification:
 - MySQL tables confirmed: users, tickets, ticket_messages, ticket_history.
 - Detailed schema constraints and repository operations not yet independently tested.
 - No sample data inserted.
+- Developer confirmed the persistence changes were committed and pushed.
+
+### Phase 1.4 — DTOs and validation
+
+- Added seven request records with Jakarta validation and four response records with relationship IDs and no passwords.
+- Actor IDs stay outside request bodies. Ticket creation accepts an omitted priority.
+- Internal user creation requires a 12–255 character password, excluded from JSON output and record logging.
+- Maven Wrapper clean compile passed for 23 Java sources on Java 21. Runtime validation and serialization were not tested.
 
 ## Technical decisions
 
@@ -71,7 +77,7 @@ Verification:
 - [x] Phase 1.1 — Project initialization
 - [x] Phase 1.2 — MySQL configuration
 - [x] Phase 1.3 — Persistence layer implementation
-- [ ] Phase 1.4 — DTOs and validation
+- [x] Phase 1.4 — DTOs and validation
 - [ ] Phase 1.5 — Services and business logic
 - [ ] Phase 1.6 — REST controllers
 - [ ] Phase 1.7 — Global exception handling
@@ -94,10 +100,6 @@ Verification:
 
 ## Next task
 
-Phase 1.4 — Implement request and response DTOs with validation.
+Phase 1.5 — Services and business logic.
 
 Await explicit implementation instructions before proceeding.
-
-## Pending checkpoint
-
-Commit and push the persistence layer and updated project documentation after developer review.
