@@ -4,7 +4,7 @@ Last updated: 2026-12-20
 
 ## Current phase
 
-Phase 1.5 — Services and business logic implemented.
+Phase 1.6 — REST controllers implemented.
 
 ## Completed work
 
@@ -67,6 +67,25 @@ Verification:
 - TicketMessageService checks the sender and ticket before adding messages. Messages and status history are retrieved chronologically.
 - Added exceptions for missing resources, business rule violations and invalid transitions.
 - Maven Wrapper clean compile passed for 30 Java sources on Java 21. Runtime behavior, locking and rollback remain unverified.
+- Developer reviewed, committed and pushed Phase 1.5.
+
+### Phase 1.6 — REST controllers
+
+Four constructor-injected controllers validate request bodies and delegate to services. Successful creation returns HTTP 201. Reads and updates return HTTP 200 with response DTOs.
+
+| Method | Path |
+| --- | --- |
+| GET | `/api/users`, `/api/users/{id}` |
+| GET, POST | `/api/tickets` |
+| GET, PUT | `/api/tickets/{id}` |
+| PATCH | `/api/tickets/{id}/assign`, `/api/tickets/{id}/status`, `/api/tickets/{id}/priority` |
+| GET, POST | `/api/tickets/{id}/messages` |
+| GET | `/api/tickets/{id}/history` |
+
+- Users and tickets use Pageable with a default size of 20 and maximum of 100.
+- Ticket listing supports one optional filter among `creatorId`, `assignedAgentId`, `status` and `priority`. Combining filters returns HTTP 400.
+- Ticket creation, status changes and message creation require `X-User-Id`. This temporary client-supplied header is untrusted. Replace it with the authenticated principal during Spring Security implementation.
+- Maven Wrapper clean compile passed for 34 sources on Java 21. Git whitespace checks passed. HTTP behavior remains untested.
 
 ## Technical decisions
 
@@ -91,7 +110,7 @@ Verification:
 - [x] Phase 1.3 — Persistence layer implementation
 - [x] Phase 1.4 — DTOs and validation
 - [x] Phase 1.5 — Services and business logic
-- [ ] Phase 1.6 — REST controllers
+- [x] Phase 1.6 — REST controllers
 - [ ] Phase 1.7 — Global exception handling
 - [ ] Phase 1.8 — CRUD API testing
 - [ ] Phase 2 — Spring Security and JWT
@@ -104,7 +123,7 @@ Verification:
 
 ## Known limitations
 
-- HTTP endpoints and global exception handling are pending.
+- Global exception handling and CRUD API verification are pending.
 - Authentication and authorization are not implemented.
 - No automated tests have been written.
 - Hibernate schema update is used for local development.
@@ -112,6 +131,6 @@ Verification:
 
 ## Next task
 
-Phase 1.6 — REST controllers.
+Phase 1.7 — Global exception handling.
 
 Await explicit implementation instructions before proceeding.
