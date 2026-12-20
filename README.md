@@ -4,15 +4,21 @@ Smart Support is a backend project for managing support tickets. It will help su
 
 ## Current development status
 
-Phase 1 is complete. The project has a Spring Boot entry point, YAML application name, Maven build and cross-platform wrapper. Compilation has been verified with Java 21. Application startup has not been verified.
+Phase 1.3 adds JPA mappings and Spring Data repositories for users, tickets, messages and status history. Ticket queries support pagination. Message and history queries return records in chronological order.
 
-Ticket endpoints, database configuration, authentication and AI features are planned. No ticket workflows are implemented yet.
+Business workflows, HTTP endpoints, authentication and AI features are planned. The history entity provides storage for status changes. Automatic recording of transitions is planned for the service layer.
 
 ## Project objectives
 
 - Give support teams a consistent way to create, assign and track tickets.
 - Help agents prioritize requests and draft replies with AI assistance.
-- Keep the backend in a single deployable modular monolith organized by business capability.
+- Keep the backend in a single deployable modular monolith organized by layer.
+
+## Architecture
+
+Under `com.smartsupport`, the `entity` package holds JPA mappings, `enums` defines roles, statuses and priorities, and `repository` contains Spring Data interfaces.
+
+Future layers will use `dto.request`, `dto.response`, `service`, `controller`, `exception`, `config`, `security`, `ai` and `kafka`. Create packages as their implementations are added.
 
 ## Current technology stack
 
@@ -35,6 +41,10 @@ Ticket endpoints, database configuration, authentication and AI features are pla
 ## Prerequisites
 
 Install JDK 21 and make it available through JAVA_HOME or PATH. The first build needs internet access to download Maven and dependencies. Compilation requires neither a separate Maven installation nor a running MySQL server.
+
+## Runtime configuration
+
+Use `src/main/resources/application.properties` exclusively. For startup, make the MySQL database `smart_support` available and supply `DB_PASSWORD` through the process environment. Keep credentials out of version control. Hibernate is configured to update the schema on startup.
 
 ## Build with Maven
 
