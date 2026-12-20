@@ -4,7 +4,7 @@ Last updated: 2026-12-20
 
 ## Current phase
 
-Phase 1.4 — DTOs and validation implemented.
+Phase 1.5 — Services and business logic implemented.
 
 ## Completed work
 
@@ -57,6 +57,16 @@ Verification:
 - Actor IDs stay outside request bodies. Ticket creation accepts an omitted priority.
 - Internal user creation requires a 12–255 character password, excluded from JSON output and record logging.
 - Maven Wrapper clean compile passed for 23 Java sources on Java 21. Runtime validation and serialization were not tested.
+- Developer confirmed Phase 1.4 was committed and pushed.
+
+### Phase 1.5 — Services and business logic
+
+- UserService supports read-only ID and email lookup and paginated listing.
+- TicketService creates tickets for customers, filters paginated results, edits details, assigns agents and updates priority and status.
+- Allowed transitions are OPEN → IN_PROGRESS → RESOLVED → CLOSED and RESOLVED → IN_PROGRESS. Closed tickets reject edits and messages.
+- TicketMessageService checks the sender and ticket before adding messages. Messages and status history are retrieved chronologically.
+- Added exceptions for missing resources, business rule violations and invalid transitions.
+- Maven Wrapper clean compile passed for 30 Java sources on Java 21. Runtime behavior, locking and rollback remain unverified.
 
 ## Technical decisions
 
@@ -69,8 +79,10 @@ Verification:
 - Ticket assignment is optional.
 - Paginated ticket repository queries.
 - Chronological message and history retrieval.
-- Automatic ticket status history recording deferred to the service layer.
-- Password encoding and authentication to be implemented securely.
+- Services use constructor injection and map DTOs inside transactions. Reads default to read-only.
+- Ticket edits and message creation acquire a pessimistic write lock on the ticket before checking its status.
+- TicketHistoryService requires the existing status update transaction to record each transition.
+- Actor IDs are lookup inputs only. User creation, password encoding and authentication await Spring Security.
 
 ## Development roadmap
 
@@ -78,7 +90,7 @@ Verification:
 - [x] Phase 1.2 — MySQL configuration
 - [x] Phase 1.3 — Persistence layer implementation
 - [x] Phase 1.4 — DTOs and validation
-- [ ] Phase 1.5 — Services and business logic
+- [x] Phase 1.5 — Services and business logic
 - [ ] Phase 1.6 — REST controllers
 - [ ] Phase 1.7 — Global exception handling
 - [ ] Phase 1.8 — CRUD API testing
@@ -92,7 +104,7 @@ Verification:
 
 ## Known limitations
 
-- Business logic and HTTP endpoints are not implemented.
+- HTTP endpoints and global exception handling are pending.
 - Authentication and authorization are not implemented.
 - No automated tests have been written.
 - Hibernate schema update is used for local development.
@@ -100,6 +112,6 @@ Verification:
 
 ## Next task
 
-Phase 1.5 — Services and business logic.
+Phase 1.6 — REST controllers.
 
 Await explicit implementation instructions before proceeding.
