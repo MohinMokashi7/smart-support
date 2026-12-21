@@ -30,18 +30,18 @@ import java.util.Map;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    ResponseEntity<Object> handleNotFound(WebRequest request) {
-        return error(request, HttpStatus.NOT_FOUND, "The requested resource was not found.");
+    ResponseEntity<Object> handleNotFound(ResourceNotFoundException ex ,WebRequest request) {
+        return error(request, HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(InvalidTicketStatusTransitionException.class)
-    ResponseEntity<Object> handleTransition(WebRequest request) {
-        return error(request, HttpStatus.CONFLICT, "The requested ticket status transition is not allowed.");
+    ResponseEntity<Object> handleTransition(InvalidTicketStatusTransitionException ex, WebRequest request) {
+        return error(request, HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(BusinessRuleException.class)
-    ResponseEntity<Object> handleBusinessRule(WebRequest request) {
-        return error(request, HttpStatus.BAD_REQUEST, "The operation violates a business rule.");
+    ResponseEntity<Object> handleBusinessRule(BusinessRuleException ex , WebRequest request) {
+        return error(request, HttpStatus.BAD_REQUEST,ex.getMessage());
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
