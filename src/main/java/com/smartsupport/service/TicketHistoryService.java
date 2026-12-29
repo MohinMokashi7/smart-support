@@ -5,10 +5,10 @@ import com.smartsupport.entity.Ticket;
 import com.smartsupport.entity.TicketHistory;
 import com.smartsupport.entity.User;
 import com.smartsupport.enums.TicketStatus;
-import com.smartsupport.exception.ResourceNotFoundException;
 import com.smartsupport.repository.TicketHistoryRepository;
-import com.smartsupport.repository.TicketRepository;
+import com.smartsupport.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +21,8 @@ import java.util.List;
 public class TicketHistoryService {
 
     private final TicketHistoryRepository historyRepository;
-    private final TicketRepository ticketRepository;
+    private final TicketAccessService access;
+    private final CurrentUserService currentUserService;
 
     @Transactional(propagation = Propagation.MANDATORY)
     void recordTransition(Ticket ticket, User actor, TicketStatus oldStatus) {
@@ -33,10 +34,9 @@ public class TicketHistoryService {
         historyRepository.save(history);
     }
 
+    @PreAuthorize("isAuthenticated()")
     public List<TicketHistoryResponse> getTicketHistory(Long ticketId) {
-        if (!ticketRepository.existsById(ticketId)) {
-            throw new ResourceNotFoundException("Ticket not found: " + ticketId);
-        }
+        access.requireReadable(ticketId, currentUserService.getCurrentUser());
         return historyRepository.findByTicketIdOrderByChangedAtAsc(ticketId).stream()
                 .map(this::toResponse)
                 .toList();

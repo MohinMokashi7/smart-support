@@ -13,17 +13,16 @@ import com.smartsupport.enums.TicketPriority;
 import com.smartsupport.enums.TicketStatus;
 import com.smartsupport.exception.BusinessRuleException;
 import com.smartsupport.exception.InvalidTicketStatusTransitionException;
-import com.smartsupport.exception.ResourceNotFoundException;
 import com.smartsupport.repository.TicketRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
+import com.smartsupport.security.CurrentUserService;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -36,62 +35,51 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final UserService userService;
     private final TicketHistoryService historyService;
-    private final EntityManager entityManager;
+    private final TicketAccessService access;
+    private final CurrentUserService currentUserService;
 
+    @PreAuthorize("hasRole('CUSTOMER')")
     @Transactional
-    public TicketResponse createTicket(@NotNull Long createdById, @NotNull @Valid CreateTicketRequest request) {
-        User creator = userService.requireUser(createdById);
-        if (creator.getRole() != Role.CUSTOMER) {
-            throw new BusinessRuleException("Only a customer can create a ticket");
-        }
-
+    public TicketResponse createTicket(@NotNull @Valid CreateTicketRequest request) {
+        User creator = currentUserService.getCurrentUser();
         Ticket ticket = new Ticket();
+        if (request.priority() != null && request.priority() != ticket.getPriority()) {
+            throw new AccessDeniedException("Customers cannot set priority");
+        }
         ticket.setCreatedBy(creator);
         ticket.setTitle(request.title());
         ticket.setDescription(request.description());
-        if (request.priority() != null) {
-            ticket.setPriority(request.priority());
-        }
         return toResponse(ticketRepository.save(ticket));
     }
 
+    @PreAuthorize("isAuthenticated()")
     public TicketResponse getTicketById(Long id) {
-        return ticketRepository.findById(id)
-                .map(this::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + id));
+        return toResponse(access.requireReadable(id, currentUserService.getCurrentUser()));
     }
 
-    public Page<TicketResponse> getAllTickets(Pageable pageable) {
-        return ticketRepository.findAll(pageable).map(this::toResponse);
+    @PreAuthorize("isAuthenticated()")
+    public Page<TicketResponse> getTickets(Long creatorId, Long assignedAgentId, TicketStatus status,
+                                           TicketPriority priority, Pageable pageable) {
+        User actor = currentUserService.getCurrentUser();
+        Long ownerId = actor.getRole() == Role.CUSTOMER ? actor.getId() : null;
+        Long agentId = actor.getRole() == Role.AGENT ? actor.getId() : null;
+        return ticketRepository.findVisibleTickets(ownerId, agentId, creatorId, assignedAgentId,
+                status, priority, pageable).map(this::toResponse);
     }
 
-    public Page<TicketResponse> getTicketsByCreator(Long creatorId, Pageable pageable) {
-        return ticketRepository.findByCreatedById(creatorId, pageable).map(this::toResponse);
-    }
-
-    public Page<TicketResponse> getTicketsByAssignedAgent(Long agentId, Pageable pageable) {
-        return ticketRepository.findByAssignedToId(agentId, pageable).map(this::toResponse);
-    }
-
-    public Page<TicketResponse> getTicketsByStatus(TicketStatus status, Pageable pageable) {
-        return ticketRepository.findByStatus(status, pageable).map(this::toResponse);
-    }
-
-    public Page<TicketResponse> getTicketsByPriority(TicketPriority priority, Pageable pageable) {
-        return ticketRepository.findByPriority(priority, pageable).map(this::toResponse);
-    }
-
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     @Transactional
     public TicketResponse updateTicket(Long id, @NotNull @Valid UpdateTicketRequest request) {
-        Ticket ticket = requireEditableTicket(id);
+        Ticket ticket = access.requireEditable(id, currentUserService.getCurrentUser());
         ticket.setTitle(request.title());
         ticket.setDescription(request.description());
         return flushAndMap(ticket);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public TicketResponse assignTicket(Long id, @NotNull @Valid AssignTicketRequest request) {
-        Ticket ticket = requireEditableTicket(id);
+        Ticket ticket = access.requireEditable(id, currentUserService.getCurrentUser());
         User agent = userService.requireUser(request.assignedToId());
         if (agent.getRole() != Role.AGENT) {
             throw new BusinessRuleException("Tickets can only be assigned to an agent");
@@ -100,19 +88,28 @@ public class TicketService {
         return flushAndMap(ticket);
     }
 
+    @PreAuthorize("hasAnyRole('AGENT', 'ADMIN')")
     @Transactional
     public TicketResponse updatePriority(Long id, @NotNull @Valid UpdateTicketPriorityRequest request) {
-        Ticket ticket = requireEditableTicket(id);
+        Ticket ticket = access.requireEditable(id, currentUserService.getCurrentUser());
         ticket.setPriority(request.priority());
         return flushAndMap(ticket);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @Transactional
-    public TicketResponse updateStatus(Long id, @NotNull Long changedById,
-                                       @NotNull @Valid UpdateTicketStatusRequest request) {
-        Ticket ticket = lockTicket(id);
+    public TicketResponse updateStatus(Long id, @NotNull @Valid UpdateTicketStatusRequest request) {
+        User actor = currentUserService.getCurrentUser();
+        Ticket ticket = access.lockForUpdate(id, actor);
         TicketStatus from = ticket.getStatus();
         TicketStatus to = request.status();
+        if (actor.getRole() == Role.CUSTOMER && from != TicketStatus.RESOLVED) {
+            throw new AccessDeniedException("Customers can only close or reopen resolved tickets");
+        }
+        if (actor.getRole() == Role.AGENT && to == TicketStatus.CLOSED) {
+            throw new AccessDeniedException("Agents cannot close tickets");
+        }
+
         boolean allowed = switch (from) {
             case OPEN -> to == TicketStatus.IN_PROGRESS;
             case IN_PROGRESS -> to == TicketStatus.RESOLVED;
@@ -123,28 +120,9 @@ public class TicketService {
             throw new InvalidTicketStatusTransitionException(from, to);
         }
 
-        User actor = userService.requireUser(changedById);
         ticket.setStatus(to);
         historyService.recordTransition(ticket, actor, from);
         return flushAndMap(ticket);
-    }
-
-    @Transactional(propagation = Propagation.MANDATORY)
-    Ticket requireEditableTicket(Long id) {
-        Ticket ticket = lockTicket(id);
-        if (ticket.getStatus() == TicketStatus.CLOSED) {
-            throw new BusinessRuleException("Closed tickets cannot be modified");
-        }
-        return ticket;
-    }
-
-    private Ticket lockTicket(Long id) {
-        // Serialize edits and message creation with closing the ticket.
-        Ticket ticket = entityManager.find(Ticket.class, id, LockModeType.PESSIMISTIC_WRITE);
-        if (ticket == null) {
-            throw new ResourceNotFoundException("Ticket not found: " + id);
-        }
-        return ticket;
     }
 
     private TicketResponse flushAndMap(Ticket ticket) {

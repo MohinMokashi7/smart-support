@@ -5,12 +5,12 @@ import com.smartsupport.dto.response.TicketMessageResponse;
 import com.smartsupport.entity.Ticket;
 import com.smartsupport.entity.TicketMessage;
 import com.smartsupport.entity.User;
-import com.smartsupport.exception.ResourceNotFoundException;
 import com.smartsupport.repository.TicketMessageRepository;
-import com.smartsupport.repository.TicketRepository;
+import com.smartsupport.security.CurrentUserService;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -20,19 +20,19 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Validated
+@PreAuthorize("isAuthenticated()")
 @Transactional(readOnly = true)
 public class TicketMessageService {
 
     private final TicketMessageRepository messageRepository;
-    private final TicketRepository ticketRepository;
-    private final TicketService ticketService;
-    private final UserService userService;
+    private final TicketAccessService access;
+    private final CurrentUserService currentUserService;
 
     @Transactional
-    public TicketMessageResponse addMessage(Long ticketId, @NotNull Long senderId,
+    public TicketMessageResponse addMessage(Long ticketId,
                                             @NotNull @Valid CreateTicketMessageRequest request) {
-        Ticket ticket = ticketService.requireEditableTicket(ticketId);
-        User sender = userService.requireUser(senderId);
+        User sender = currentUserService.getCurrentUser();
+        Ticket ticket = access.requireEditable(ticketId, sender);
         TicketMessage message = new TicketMessage();
         message.setTicket(ticket);
         message.setSender(sender);
@@ -41,9 +41,7 @@ public class TicketMessageService {
     }
 
     public List<TicketMessageResponse> getTicketMessages(Long ticketId) {
-        if (!ticketRepository.existsById(ticketId)) {
-            throw new ResourceNotFoundException("Ticket not found: " + ticketId);
-        }
+        access.requireReadable(ticketId, currentUserService.getCurrentUser());
         return messageRepository.findByTicketIdOrderByCreatedAtAsc(ticketId).stream()
                 .map(this::toResponse)
                 .toList();

@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,9 +38,8 @@ public class TicketController {
 
     @PostMapping
     public ResponseEntity<TicketResponse> createTicket(
-            @RequestHeader("X-User-Id") Long creatorId,
             @Valid @RequestBody CreateTicketRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ticketService.createTicket(creatorId, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ticketService.createTicket(request));
     }
 
     @GetMapping
@@ -58,19 +56,7 @@ public class TicketController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use only one ticket filter at a time");
         }
 
-        if (creatorId != null) {
-            return ticketService.getTicketsByCreator(creatorId, pageable);
-        }
-        if (assignedAgentId != null) {
-            return ticketService.getTicketsByAssignedAgent(assignedAgentId, pageable);
-        }
-        if (status != null) {
-            return ticketService.getTicketsByStatus(status, pageable);
-        }
-        if (priority != null) {
-            return ticketService.getTicketsByPriority(priority, pageable);
-        }
-        return ticketService.getAllTickets(pageable);
+        return ticketService.getTickets(creatorId, assignedAgentId, status, priority, pageable);
     }
 
     @GetMapping("/{id}")
@@ -95,9 +81,8 @@ public class TicketController {
     @PatchMapping("/{id}/status")
     public TicketResponse updateStatus(
             @PathVariable Long id,
-            @RequestHeader("X-User-Id") Long changedById,
             @Valid @RequestBody UpdateTicketStatusRequest request) {
-        return ticketService.updateStatus(id, changedById, request);
+        return ticketService.updateStatus(id, request);
     }
 
     @PatchMapping("/{id}/priority")

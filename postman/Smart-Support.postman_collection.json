@@ -1,0 +1,5292 @@
+{
+  "info": {
+    "name": "Smart Support | CRUD API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the complete collection in order on local test data. Each successful iteration retains two tickets, two messages and five history rows. X-User-Id is temporary and untrusted."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "secondCustomerId",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "agentId",
+      "value": "3",
+      "type": "string"
+    },
+    {
+      "key": "secondAgentId",
+      "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "adminId",
+      "value": "5",
+      "type": "string"
+    },
+    {
+      "key": "missingUserId",
+      "value": "-1",
+      "type": "string"
+    },
+    {
+      "key": "invalidActor",
+      "value": "not-a-number",
+      "type": "string"
+    },
+    {
+      "key": "ticketId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherTicketId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 • Users and pagination",
+      "item": [
+        {
+          "name": "Users • second page in ascending ID order",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users?page=1&size=2&sort=id,asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "2"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,asc"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = pm.variables.replaceIn('{{$guid}}');",
+                  "for (const key of ['ticketId', 'otherTicketId']) {",
+                  "    pm.collectionVariables.set(key, '');",
+                  "    pm.variables.set(key, '');",
+                  "}",
+                  "pm.variables.set('ownedTicket', '');",
+                  "pm.collectionVariables.set('runId', run);",
+                  "pm.variables.set('runId', run);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Page metadata and item count\", () => {",
+                  "    pm.expect(data.size).to.eql(2);",
+                  "    pm.expect(data.number).to.eql(1);",
+                  "    pm.expect(data.numberOfElements).to.eql(data.content.length);",
+                  "    pm.expect(data.totalElements >= data.content.length).to.eql(true);",
+                  "    pm.expect(data.content.length).to.eql(2);",
+                  "});",
+                  "pm.test(\"IDs strictly ascending\", () => {",
+                  "    pm.expect(data.content[0].id < data.content[1].id).to.eql(true);",
+                  "});",
+                  "pm.test(\"No passwords\", () => {",
+                  "    pm.expect(data.content.every(u => !('password' in u))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify customerId role",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{customerId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"User ID and role\", () => {",
+                  "    pm.expect(data.id).to.eql(id('customerId'));",
+                  "    pm.expect(data.role).to.eql('CUSTOMER');",
+                  "});",
+                  "pm.test(\"Public user fields only\", () => {",
+                  "    pm.expect(Object.keys(data).sort()).to.eql([\"createdAt\",\"email\",\"id\",\"name\",\"role\",\"updatedAt\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify secondCustomerId role",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{secondCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{secondCustomerId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"User ID and role\", () => {",
+                  "    pm.expect(data.id).to.eql(id('secondCustomerId'));",
+                  "    pm.expect(data.role).to.eql('CUSTOMER');",
+                  "});",
+                  "pm.test(\"Public user fields only\", () => {",
+                  "    pm.expect(Object.keys(data).sort()).to.eql([\"createdAt\",\"email\",\"id\",\"name\",\"role\",\"updatedAt\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify agentId role",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{agentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{agentId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"User ID and role\", () => {",
+                  "    pm.expect(data.id).to.eql(id('agentId'));",
+                  "    pm.expect(data.role).to.eql('AGENT');",
+                  "});",
+                  "pm.test(\"Public user fields only\", () => {",
+                  "    pm.expect(Object.keys(data).sort()).to.eql([\"createdAt\",\"email\",\"id\",\"name\",\"role\",\"updatedAt\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify secondAgentId role",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{secondAgentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{secondAgentId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"User ID and role\", () => {",
+                  "    pm.expect(data.id).to.eql(id('secondAgentId'));",
+                  "    pm.expect(data.role).to.eql('AGENT');",
+                  "});",
+                  "pm.test(\"Public user fields only\", () => {",
+                  "    pm.expect(Object.keys(data).sort()).to.eql([\"createdAt\",\"email\",\"id\",\"name\",\"role\",\"updatedAt\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify adminId role",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{adminId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{adminId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"User ID and role\", () => {",
+                  "    pm.expect(data.id).to.eql(id('adminId'));",
+                  "    pm.expect(data.role).to.eql('ADMIN');",
+                  "});",
+                  "pm.test(\"Public user fields only\", () => {",
+                  "    pm.expect(Object.keys(data).sort()).to.eql([\"createdAt\",\"email\",\"id\",\"name\",\"role\",\"updatedAt\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown user",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "-1"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/users/-1'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"User not found: -1\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed user ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/no-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "no-id"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/users/no-id'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A request value has an invalid type.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 • Create two isolated tickets",
+      "item": [
+        {
+          "name": "Create • default OPEN and MEDIUM",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support {{runId}}\",\n  \"description\": \"Initial description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.expect(pm.response.code).to.eql(201));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "if (pm.response.code === 201 && Number.isSafeInteger(data.id) && data.id > 0 &&",
+                  "    data.title === pm.variables.replaceIn('Support {{runId}}') && data.createdById === id('customerId')) {",
+                  "    pm.collectionVariables.set('ticketId', String(data.id));",
+                  "    pm.variables.set('ticketId', String(data.id));",
+                  "    pm.variables.set('ownedTicket', String(data.id));",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Support {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Initial description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('MEDIUM'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(null);",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create • explicit HIGH priority",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{secondCustomerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Control {{runId}}\",\n  \"description\": \"Initial description\",\n  \"priority\": \"HIGH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.expect(pm.response.code).to.eql(201));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "if (pm.response.code === 201 && Number.isSafeInteger(data.id) && data.id > 0 &&",
+                  "    data.title === pm.variables.replaceIn('Control {{runId}}') && data.createdById === id('secondCustomerId')) {",
+                  "    pm.collectionVariables.set('otherTicketId', String(data.id));",
+                  "    pm.variables.set('otherTicketId', String(data.id));",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('otherTicketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Control {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Initial description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('HIGH'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('secondCustomerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(null);",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Distinct tickets\", () => {",
+                  "    pm.expect(data.id !== id('ticketId')).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve primary ticket",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Support {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Initial description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('MEDIUM'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(null);",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve control ticket",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{otherTicketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{otherTicketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('otherTicketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Control {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Initial description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('HIGH'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('secondCustomerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(null);",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tickets • default size and descending sort",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?sort=id,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Default page size\", () => {",
+                  "    pm.expect(data.size).to.eql(20);",
+                  "});",
+                  "pm.test(\"Both run tickets in newest results\", () => {",
+                  "    pm.expect(data.content.slice(0, 2).map(t => t.id)).to.eql([id('otherTicketId'), id('ticketId')]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tickets • page two",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?page=1&size=1&sort=id,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Page metadata and item count\", () => {",
+                  "    pm.expect(data.size).to.eql(1);",
+                  "    pm.expect(data.number).to.eql(1);",
+                  "    pm.expect(data.numberOfElements).to.eql(data.content.length);",
+                  "    pm.expect(data.totalElements >= data.content.length).to.eql(true);",
+                  "    pm.expect(data.content.length).to.eql(1);",
+                  "});",
+                  "pm.test(\"Second newest ticket\", () => {",
+                  "    pm.expect(data.content[0].id).to.eql(id('ticketId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tickets • enforce size limit",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?size=150&sort=id,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "150"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Maximum size\", () => {",
+                  "    pm.expect(data.size).to.eql(100);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 • Edit, assign and prioritize",
+      "item": [
+        {
+          "name": "Replace title and description",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated {{runId}}\",\n  \"description\": \"Updated description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('MEDIUM'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(null);",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign agent",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToId\": {{agentId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('MEDIUM'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Raise priority",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/priority",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "priority"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"URGENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify persisted edits",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 • Invalid requests and business rules",
+      "item": [
+        {
+          "name": "Unknown ticket",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "-1"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/-1'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Ticket not found: -1\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid ticket ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "abc"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/abc'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A request value has an invalid type.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing creator header",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support {{runId}}\",\n  \"description\": \"Initial description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A required request header is missing.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid creator header",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{invalidActor}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support {{runId}}\",\n  \"description\": \"Initial description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A request value has an invalid type.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown creator",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{missingUserId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support {{runId}}\",\n  \"description\": \"Initial description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"User not found: -1\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agent cannot create",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support {{runId}}\",\n  \"description\": \"Initial description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Only a customer can create a ticket\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Blank title and description",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \" \",\n  \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Request validation failed.\");",
+                  "});",
+                  "pm.test(\"Field validation messages\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql({\"title\":\"This field is required.\",\"description\":\"This field is required.\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid creation priority",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support {{runId}}\",\n  \"description\": \"Initial description\",\n  \"priority\": \"EXTREME\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"The request body is missing or malformed.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conflicting filters",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?status=OPEN&priority=HIGH",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                },
+                {
+                  "key": "priority",
+                  "value": "HIGH"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Bad Request\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid status filter",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?status=UNKNOWN",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "UNKNOWN"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A request value has an invalid type.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid priority filter",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?priority=UNKNOWN",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "priority",
+                  "value": "UNKNOWN"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A request value has an invalid type.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excessive title length",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"description\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Request validation failed.\");",
+                  "});",
+                  "pm.test(\"Field validation messages\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql({\"title\":\"Length is outside the allowed range.\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nonpositive agent ID",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToId\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/assign'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Request validation failed.\");",
+                  "});",
+                  "pm.test(\"Field validation messages\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql({\"assignedToId\":\"Must be greater than zero.\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown agent",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToId\": 8999999999999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/assign'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"User not found: 8999999999999999\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer cannot be assigned",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToId\": {{secondCustomerId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/assign'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Tickets can only be assigned to an agent\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing priority",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/priority",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "priority"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/priority'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Request validation failed.\");",
+                  "});",
+                  "pm.test(\"Field validation messages\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql({\"priority\":\"This field is required.\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid priority",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/priority",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "priority"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"EXTREME\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/priority'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"The request body is missing or malformed.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected edits leave the ticket unchanged",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 • Conversation",
+      "item": [
+        {
+          "name": "Customer writes",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"First message {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.expect(pm.response.code).to.eql(201));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Message fields and sender\", () => {",
+                  "    pm.expect(data.ticketId).to.eql(id('ticketId'));",
+                  "    pm.expect(data.senderId).to.eql(id('customerId'));",
+                  "    pm.expect(data.message).to.eql(pm.variables.replaceIn('First message {{runId}}'));",
+                  "    pm.expect(data.id > 0 && Number.isFinite(Date.parse(data.createdAt))).to.eql(true);",
+                  "});",
+                  "pm.variables.set('message0', data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agent replies",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Reply {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.expect(pm.response.code).to.eql(201));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Message fields and sender\", () => {",
+                  "    pm.expect(data.ticketId).to.eql(id('ticketId'));",
+                  "    pm.expect(data.senderId).to.eql(id('agentId'));",
+                  "    pm.expect(data.message).to.eql(pm.variables.replaceIn('Reply {{runId}}'));",
+                  "    pm.expect(data.id > 0 && Number.isFinite(Date.parse(data.createdAt))).to.eql(true);",
+                  "});",
+                  "pm.variables.set('message1', data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read conversation in order",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Only the two accepted messages in order\", () => {",
+                  "    pm.expect(data.map(m => [m.id, m.ticketId, m.senderId, m.message])).to.eql([",
+                  "            [id('message0'), id('ticketId'), id('customerId'), pm.variables.replaceIn('First message {{runId}}')],",
+                  "            [id('message1'), id('ticketId'), id('agentId'), pm.variables.replaceIn('Reply {{runId}}')]",
+                  "        ]);",
+                  "});",
+                  "pm.test(\"Nondecreasing timestamps\", () => {",
+                  "    pm.expect(data.every((row, i) => Number.isFinite(Date.parse(row.createdAt)) && (!i || Date.parse(row.createdAt) >= Date.parse(data[i - 1].createdAt)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing sender",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Rejected {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/messages'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A required request header is missing.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown sender",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{missingUserId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Rejected {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/messages'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"User not found: -1\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whitespace message",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/messages'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Request validation failed.\");",
+                  "});",
+                  "pm.test(\"Field validation messages\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql({\"message\":\"This field is required.\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Message for missing ticket",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/-1/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "-1",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Rejected {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/-1/messages'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Ticket not found: -1\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No rejected messages persisted",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Only the two accepted messages in order\", () => {",
+                  "    pm.expect(data.map(m => [m.id, m.ticketId, m.senderId, m.message])).to.eql([",
+                  "            [id('message0'), id('ticketId'), id('customerId'), pm.variables.replaceIn('First message {{runId}}')],",
+                  "            [id('message1'), id('ticketId'), id('agentId'), pm.variables.replaceIn('Reply {{runId}}')]",
+                  "        ]);",
+                  "});",
+                  "pm.test(\"Nondecreasing timestamps\", () => {",
+                  "    pm.expect(data.every((row, i) => Number.isFinite(Date.parse(row.createdAt)) && (!i || Date.parse(row.createdAt) >= Date.parse(data[i - 1].createdAt)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 • Transitions and filters",
+      "item": [
+        {
+          "name": "Missing status actor",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"A required request header is missing.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown status actor",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{missingUserId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.expect(pm.response.code).to.eql(404));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(404);",
+                  "    pm.expect(data.error).to.eql('Not Found');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"User not found: -1\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid status enum",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DONE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"The request body is missing or malformed.\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing status value",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Request validation failed.\");",
+                  "});",
+                  "pm.test(\"Field validation messages\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql({\"status\":\"This field is required.\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject OPEN to OPEN",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OPEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.expect(pm.response.code).to.eql(409));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "    pm.expect(data.error).to.eql('Conflict');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Invalid ticket status transition from OPEN to OPEN\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject OPEN to CLOSED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.expect(pm.response.code).to.eql(409));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "    pm.expect(data.error).to.eql('Conflict');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Invalid ticket status transition from OPEN to CLOSED\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject OPEN to RESOLVED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.expect(pm.response.code).to.eql(409));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "    pm.expect(data.error).to.eql('Conflict');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Invalid ticket status transition from OPEN to RESOLVED\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Failed transitions preserve OPEN",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('OPEN'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No history before first successful transition",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "history"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Exact transition sequence and actors\", () => {",
+                  "    pm.expect(data.map(h => [h.oldStatus, h.newStatus, h.changedById])).to.eql([]);",
+                  "});",
+                  "pm.test(\"Each history entry belongs to this ticket\", () => {",
+                  "    pm.expect(data.every(h => h.ticketId === id('ticketId') && h.id > 0)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OPEN to IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('IN_PROGRESS'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "First change creates one entry",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "history"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Exact transition sequence and actors\", () => {",
+                  "    pm.expect(data.map(h => [h.oldStatus, h.newStatus, h.changedById])).to.eql([['OPEN', 'IN_PROGRESS', id('agentId')]]);",
+                  "});",
+                  "pm.test(\"Each history entry belongs to this ticket\", () => {",
+                  "    pm.expect(data.every(h => h.ticketId === id('ticketId') && h.id > 0)).to.eql(true);",
+                  "});",
+                  "pm.test(\"Nondecreasing timestamps\", () => {",
+                  "    pm.expect(data.every((row, i) => Number.isFinite(Date.parse(row.changedAt)) && (!i || Date.parse(row.changedAt) >= Date.parse(data[i - 1].changedAt)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by creatorId",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?creatorId={{customerId}}&sort=id,desc&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "creatorId",
+                  "value": "{{customerId}}"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"All rows match the filter\", () => {",
+                  "    pm.expect(data.content.every(t => t.createdById === id('customerId'))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Primary included and control excluded\", () => {",
+                  "    pm.expect(data.content.some(t => t.id === id('ticketId')) && !data.content.some(t => t.id === id('otherTicketId'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by assignedAgentId",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?assignedAgentId={{agentId}}&sort=id,desc&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "assignedAgentId",
+                  "value": "{{agentId}}"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"All rows match the filter\", () => {",
+                  "    pm.expect(data.content.every(t => t.assignedToId === id('agentId'))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Primary included and control excluded\", () => {",
+                  "    pm.expect(data.content.some(t => t.id === id('ticketId')) && !data.content.some(t => t.id === id('otherTicketId'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?status=IN_PROGRESS&sort=id,desc&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "IN_PROGRESS"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"All rows match the filter\", () => {",
+                  "    pm.expect(data.content.every(t => t.status === 'IN_PROGRESS')).to.eql(true);",
+                  "});",
+                  "pm.test(\"Primary included and control excluded\", () => {",
+                  "    pm.expect(data.content.some(t => t.id === id('ticketId')) && !data.content.some(t => t.id === id('otherTicketId'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter by priority",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets?priority=URGENT&sort=id,desc&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets"
+              ],
+              "query": [
+                {
+                  "key": "priority",
+                  "value": "URGENT"
+                },
+                {
+                  "key": "sort",
+                  "value": "id,desc"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"All rows match the filter\", () => {",
+                  "    pm.expect(data.content.every(t => t.priority === 'URGENT')).to.eql(true);",
+                  "});",
+                  "pm.test(\"Primary included and control excluded\", () => {",
+                  "    pm.expect(data.content.some(t => t.id === id('ticketId')) && !data.content.some(t => t.id === id('otherTicketId'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject IN_PROGRESS to CLOSED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.expect(pm.response.code).to.eql(409));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "    pm.expect(data.error).to.eql('Conflict');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Invalid ticket status transition from IN_PROGRESS to CLOSED\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cannot bypass resolution",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('IN_PROGRESS'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IN_PROGRESS to RESOLVED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('RESOLVED'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject RESOLVED to OPEN",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OPEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.expect(pm.response.code).to.eql(409));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "    pm.expect(data.error).to.eql('Conflict');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Invalid ticket status transition from RESOLVED to OPEN\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cannot revert to OPEN",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('RESOLVED'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RESOLVED to IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('IN_PROGRESS'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IN_PROGRESS to RESOLVED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('RESOLVED'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RESOLVED to CLOSED",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('CLOSED'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Five accepted changes including reopening",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "history"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Exact transition sequence and actors\", () => {",
+                  "    pm.expect(data.map(h => [h.oldStatus, h.newStatus, h.changedById])).to.eql([['OPEN', 'IN_PROGRESS', id('agentId')], ['IN_PROGRESS', 'RESOLVED', id('agentId')], ['RESOLVED', 'IN_PROGRESS', id('customerId')], ['IN_PROGRESS', 'RESOLVED', id('agentId')], ['RESOLVED', 'CLOSED', id('customerId')]]);",
+                  "});",
+                  "pm.test(\"Each history entry belongs to this ticket\", () => {",
+                  "    pm.expect(data.every(h => h.ticketId === id('ticketId') && h.id > 0)).to.eql(true);",
+                  "});",
+                  "pm.test(\"Nondecreasing timestamps\", () => {",
+                  "    pm.expect(data.every((row, i) => Number.isFinite(Date.parse(row.changedAt)) && (!i || Date.parse(row.changedAt) >= Date.parse(data[i - 1].changedAt)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 • Closed ticket restrictions",
+      "item": [
+        {
+          "name": "No closed edits",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Rejected\",\n  \"description\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Closed tickets cannot be modified\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No reassignment",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "assign"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToId\": {{secondAgentId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/assign'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Closed tickets cannot be modified\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No reprioritization",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/priority",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "priority"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"LOW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/priority'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Closed tickets cannot be modified\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No new messages",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{customerId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Rejected {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.expect(pm.response.code).to.eql(400));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(400);",
+                  "    pm.expect(data.error).to.eql('Bad Request');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/messages'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Closed tickets cannot be modified\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject CLOSED to IN_PROGRESS",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "status"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{agentId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.expect(pm.response.code).to.eql(409));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Error envelope and request URI\", () => {",
+                  "    pm.expect(data.status).to.eql(409);",
+                  "    pm.expect(data.error).to.eql('Conflict');",
+                  "    pm.expect(data.path).to.eql(pm.variables.replaceIn('/api/tickets/{{ticketId}}/status'));",
+                  "    pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "});",
+                  "pm.test(\"Expected error message\", () => {",
+                  "    pm.expect(data.message).to.eql(\"Invalid ticket status transition from CLOSED to IN_PROGRESS\");",
+                  "});",
+                  "pm.test(\"No field errors\", () => {",
+                  "    pm.expect(data.fieldErrors).to.eql(undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Closed ticket fields unchanged",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Current run ticket ID\", () => {",
+                  "    pm.expect(data.id).to.eql(id('ticketId'));",
+                  "});",
+                  "pm.test(\"Ticket content, priority and status\", () => {",
+                  "    pm.expect(data.title).to.eql(pm.variables.replaceIn('Updated {{runId}}'));",
+                  "    pm.expect(data.description).to.eql(pm.variables.replaceIn('Updated description'));",
+                  "    pm.expect(data.status).to.eql(pm.variables.replaceIn('CLOSED'));",
+                  "    pm.expect(data.priority).to.eql(pm.variables.replaceIn('URGENT'));",
+                  "});",
+                  "pm.test(\"Relationships and timestamps\", () => {",
+                  "    pm.expect(data.createdById).to.eql(id('customerId'));",
+                  "    pm.expect(data.assignedToId).to.eql(id('agentId'));",
+                  "    pm.expect([data.createdAt, data.updatedAt].every(t => Number.isFinite(Date.parse(t)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Closed conversation unchanged",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "messages"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Only the two accepted messages in order\", () => {",
+                  "    pm.expect(data.map(m => [m.id, m.ticketId, m.senderId, m.message])).to.eql([",
+                  "            [id('message0'), id('ticketId'), id('customerId'), pm.variables.replaceIn('First message {{runId}}')],",
+                  "            [id('message1'), id('ticketId'), id('agentId'), pm.variables.replaceIn('Reply {{runId}}')]",
+                  "        ]);",
+                  "});",
+                  "pm.test(\"Nondecreasing timestamps\", () => {",
+                  "    pm.expect(data.every((row, i) => Number.isFinite(Date.parse(row.createdAt)) && (!i || Date.parse(row.createdAt) >= Date.parse(data[i - 1].createdAt)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected transitions created no history",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{ticketId}}",
+                "history"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never target a ticket from an earlier run.",
+                  "if (!pm.variables.get('ownedTicket') || pm.variables.get('ownedTicket') !== String(pm.variables.get('ticketId'))) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"Exact transition sequence and actors\", () => {",
+                  "    pm.expect(data.map(h => [h.oldStatus, h.newStatus, h.changedById])).to.eql([['OPEN', 'IN_PROGRESS', id('agentId')], ['IN_PROGRESS', 'RESOLVED', id('agentId')], ['RESOLVED', 'IN_PROGRESS', id('customerId')], ['IN_PROGRESS', 'RESOLVED', id('agentId')], ['RESOLVED', 'CLOSED', id('customerId')]]);",
+                  "});",
+                  "pm.test(\"Each history entry belongs to this ticket\", () => {",
+                  "    pm.expect(data.every(h => h.ticketId === id('ticketId') && h.id > 0)).to.eql(true);",
+                  "});",
+                  "pm.test(\"Nondecreasing timestamps\", () => {",
+                  "    pm.expect(data.every((row, i) => Number.isFinite(Date.parse(row.changedAt)) && (!i || Date.parse(row.changedAt) >= Date.parse(data[i - 1].changedAt)))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Control ticket has no history",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{otherTicketId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{otherTicketId}}",
+                "history"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "const data = pm.response.json();",
+                  "const value = key => pm.variables.get(key);",
+                  "const id = key => Number(value(key));",
+                  "pm.test(\"No cross-ticket changes\", () => {",
+                  "    pm.expect(data).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@ public record CreateUserRequest(
         @NotBlank @Size(max = 100) String name,
         @NotBlank @Email @Size(max = 255) String email,
         @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-        @NotBlank @Size(min = 12, max = 255) String password,
+        @NotBlank @Size(min = 6, max = 72) String password,
         @NotNull Role role
 ) {
     @Override

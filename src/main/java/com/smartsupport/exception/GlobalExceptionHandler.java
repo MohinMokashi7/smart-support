@@ -1,7 +1,11 @@
 package com.smartsupport.exception;
 
 import com.smartsupport.dto.response.ErrorResponse;
+import com.smartsupport.security.SecurityExceptionHandler;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -10,6 +14,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -21,13 +28,16 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.time.Instant;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Slf4j
+@RequiredArgsConstructor
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private final SecurityExceptionHandler securityHandler;
 
     @ExceptionHandler(ResourceNotFoundException.class)
     ResponseEntity<Object> handleNotFound(ResourceNotFoundException ex ,WebRequest request) {
@@ -47,6 +57,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<Object> handleConstraintViolation(WebRequest request) {
         return error(request, HttpStatus.BAD_REQUEST, "Request validation failed.");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    void handleAuthentication(AuthenticationException ex, HttpServletRequest request,
+                              HttpServletResponse response) throws IOException {
+        securityHandler.commence(request, response, ex);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    void handleAccessDenied(AccessDeniedException ex, HttpServletRequest request,
+                            HttpServletResponse response) throws IOException {
+        securityHandler.handle(request, response, ex);
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    ResponseEntity<Object> handleBadCredentials(WebRequest request) {
+        return error(request, HttpStatus.UNAUTHORIZED, "Invalid email or password.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -76,7 +103,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case MissingServletRequestParameterException ignored -> "A required request parameter is missing.";
             case MethodArgumentTypeMismatchException ignored -> "A request value has an invalid type.";
             case HttpMessageNotReadableException ignored -> "The request body is missing or malformed.";
-            default -> status.is5xxServerError() ? "An unexpected server error occurred." : reason(status);
+            default -> status.is5xxServerError() ? "An unexpected server error occurred." : ErrorResponse.reason(status);
         };
         return response(request, status, headers, message, fields);
     }
@@ -115,12 +142,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private ResponseEntity<Object> response(WebRequest request, HttpStatusCode status, HttpHeaders headers,
                                             String message, Map<String, String> fields) {
         String path = ((ServletWebRequest) request).getRequest().getRequestURI();
-        ErrorResponse error = new ErrorResponse(Instant.now(), status.value(), reason(status), message, path, fields);
+        ErrorResponse error = ErrorResponse.of(status, message, path, fields);
         return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_JSON).body(error);
-    }
-
-    private String reason(HttpStatusCode status) {
-        HttpStatus known = HttpStatus.resolve(status.value());
-        return known == null ? "HTTP " + status.value() : known.getReasonPhrase();
     }
 }
